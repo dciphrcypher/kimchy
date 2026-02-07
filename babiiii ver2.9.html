@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Valentine</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<style>
+* { box-sizing: border-box; user-select: none; }
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #4b0082, #1a001f);
+  color: #ffd6ff;
+  font-family: 'Press Start 2P', monospace;
+  overflow: hidden;
+}
+
+/* SCREEN SHAKE */
+body.shake { animation: shake 0.25s; }
+@keyframes shake {
+  0% { transform: translate(0); }
+  25% { transform: translate(-5px, 4px); }
+  50% { transform: translate(5px, -4px); }
+  75% { transform: translate(-4px, 3px); }
+  100% { transform: translate(0); }
+}
+
+/* HUD */
+.hud { padding: 12px; }
+.hearts { display: flex; gap: 6px; }
+
+.heart {
+  width: 18px;
+  height: 18px;
+  background: #ff4da6;
+  clip-path: polygon(
+    50% 80%, 0% 30%, 25% 0%,
+    50% 20%, 75% 0%, 100% 30%
+  );
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.heart.empty {
+  background: #3a003a;
+  opacity: 0.4;
+}
+
+.heart.break {
+  transform: scale(0.6);
+  opacity: 0;
+}
+
+/* MAIN */
+.container {
+  height: calc(100vh - 60px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+h1 { font-size: 14px; margin-bottom: 40px; }
+
+.warning {
+  font-size: 12px;
+  color: #ff99cc;
+  margin-top: 20px;
+  animation: blink 1s infinite;
+}
+
+@keyframes blink { 50% { opacity: 0.4; } }
+
+.button-area {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  height: 240px;
+}
+
+button {
+  font-family: 'Press Start 2P', monospace;
+  padding: 14px 18px;
+  border: 4px solid #fff;
+  cursor: pointer;
+  font-size: 10px;
+  position: absolute;
+  transition: left 0.3s ease, top 0.3s ease, opacity 0.2s;
+}
+
+#yesBtn {
+  background: #ff66cc;
+  color: #2b003f;
+  left: 50%;
+  top: 150px;
+  transform: translateX(-50%);
+}
+
+#yesBtn.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+#noBtn {
+  background: #5a005a;
+  color: #ffd6ff;
+  left: 50%;
+  top: 40px;
+  transform: translateX(-50%);
+}
+
+/* DOGS */
+.dog {
+  position: absolute;
+  font-size: 46px;
+  animation: run 10s linear infinite;
+  opacity: 0.35;
+}
+
+@keyframes run {
+  from { transform: translateX(-80px); }
+  to { transform: translateX(110vw); }
+}
+
+/* CONFETTI (WIN ONLY) */
+.confetti {
+  position: fixed;
+  width: 8px;
+  height: 8px;
+  image-rendering: pixelated;
+  animation: fall 2s linear forwards;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+/* BIG DOG DANCE */
+.big-dog {
+  font-size: 120px;
+  animation: dance 0.6s infinite alternate;
+}
+
+@keyframes dance {
+  0% { transform: translateY(0) rotate(-5deg); }
+  100% { transform: translateY(-20px) rotate(5deg); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="hud">
+  <div class="hearts" id="hearts"></div>
+</div>
+
+<div class="container">
+  <h1>WILL YOU BE MY VALENTINE?</h1>
+
+  <div class="button-area" id="buttonArea">
+    <button id="noBtn">NO, GO HOME</button>
+    <button id="yesBtn">YES, BINIBINO</button>
+  </div>
+
+  <div class="warning" id="warning" style="display:none;">
+    ARE YOU SURE???
+  </div>
+</div>
+
+<!-- DOGS -->
+<div class="dog" style="top:20%">🐶</div>
+<div class="dog" style="top:45%">🐶</div>
+<div class="dog" style="top:70%">🐶</div>
+
+<script>
+const noBtn = document.getElementById("noBtn");
+const yesBtn = document.getElementById("yesBtn");
+const area = document.getElementById("buttonArea");
+const heartsDiv = document.getElementById("hearts");
+const dogs = document.querySelectorAll(".dog");
+const warning = document.getElementById("warning");
+
+let health = 10;
+let yesUsed = false;
+
+/* HEARTS */
+function drawHearts(breakIndex = null) {
+  heartsDiv.innerHTML = "";
+  for (let i = 0; i < 10; i++) {
+    const h = document.createElement("div");
+    h.className = "heart";
+    if (i >= health) h.classList.add("empty");
+    if (breakIndex === i) h.classList.add("break");
+    heartsDiv.appendChild(h);
+  }
+}
+drawHearts();
+
+/* DOG EXPRESSIONS */
+function updateDogs() {
+  let face = "🐶";
+  if (health <= 6) face = "😐";
+  if (health <= 3) face = "😨";
+  if (health <= 0) face = "😱";
+  dogs.forEach(d => d.textContent = face);
+}
+
+/* SHAKE */
+function shake() {
+  document.body.classList.add("shake");
+  setTimeout(() => document.body.classList.remove("shake"), 250);
+}
+
+/* NO BUTTON */
+function moveNo() {
+  if (health <= 0) return;
+
+  health--;
+  drawHearts(health);
+  updateDogs();
+  shake();
+
+  if (health <= 0) {
+    noBtn.style.display = "none";
+    warning.style.display = "block";
+    dogs.forEach(d => d.style.animation = "none");
+    return;
+  }
+
+  const r = area.getBoundingClientRect();
+  const b = noBtn.getBoundingClientRect();
+  noBtn.style.left = Math.random() * (r.width - b.width) + "px";
+  noBtn.style.top = Math.random() * (r.height - b.height) + "px";
+}
+
+/* CONFETTI */
+function spawnConfetti() {
+  for (let i = 0; i < 120; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background =
+      ["#ff66cc","#ffd6ff","#b366ff","#ff99cc"][Math.random()*4|0];
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 2200);
+  }
+}
+
+noBtn.addEventListener("mouseenter", moveNo);
+noBtn.addEventListener("mousedown", moveNo);
+noBtn.addEventListener("touchstart", e => { e.preventDefault(); moveNo(); });
+
+yesBtn.addEventListener("click", () => {
+  if (yesUsed) return;
+  yesUsed = true;
+  yesBtn.classList.add("disabled");
+
+  spawnConfetti();
+
+  setTimeout(() => {
+    document.body.innerHTML = `
+      <div style="
+        height:100vh;
+        background:#2b003f;
+        display:flex;
+        flex-direction:column;
+        justify-content:center;
+        align-items:center;
+        color:#ffb3ff;
+        font-family:'Press Start 2P', monospace;
+        text-align:center;">
+        <div style="font-size:48px;">🏆</div>
+        <h1>QUEST COMPLETE 💜</h1>
+        <div class="big-dog">🐶💖🐶</div>
+        <p>YOU ARE NOW MY VALENTINE</p>
+      </div>`;
+  }, 600);
+});
+</script>
+
+</body>
+</html>
